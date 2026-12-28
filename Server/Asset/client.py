@@ -16,7 +16,7 @@ from Crypto.Hash import SHA256
 from Crypto.Signature import pss
 from typing import Any, Tuple, Literal
 
-import time, os, hashlib, base64, json, pathlib
+import time, os, hashlib, base64, json, pathlib, html
 
 
 HEADER = 64 # HEADER value must match the server header value
@@ -1521,6 +1521,11 @@ class MessagingApp(QMainWindow):
                     return
                 decryptedMessage = json.loads(decryptedMessage)
                 is_verified = await asyncio.to_thread(DigitalSignatureVerification,decryptedMessage.get("Sender Signature", ""), decryptedMessage.get("Message", ""), verifyKey)
+                # XSS-Prevention
+                safeDate = html.escape(str(date), quote=True)
+                safeRecipient = html.escape(str(recipient), quote=True)
+                safeMessage = html.escape(str(decryptedMessage.get("Message", "")), quote=True)
+                safeMessage = safeMessage.replace("\r\n", "\n").replace("\r", "\n").replace("\n", "<br>")
                 if is_verified:
                     if myMessage:
                         chatHistory.append(f"""
@@ -1528,10 +1533,10 @@ class MessagingApp(QMainWindow):
                             <tr>
                                 <td width="25%"></td>
                                 <td width="75%" align="right">
-                                    <span style="color: #95a5a6; font-size: 11px;">{date}</span><br>
+                                    <span style="color: #95a5a6; font-size: 11px;">{safeDate}</span><br>
                                     <span style="color: #2980b9; font-weight: bold; font-size: 13px;">You</span><br>
                                     <table border="0" cellspacing="0" cellpadding="8" bgcolor="#e1f5fe" align="right">
-                                        <tr><td style="color: #0277bd;" align="left">{decryptedMessage.get("Message", "")}</td></tr>
+                                        <tr><td style="color: #0277bd;" align="left">{safeMessage}</td></tr>
                                     </table>
                                 </td>
                             </tr>
@@ -1542,10 +1547,10 @@ class MessagingApp(QMainWindow):
                         <table width="100%" border="0" cellspacing="0" cellpadding="0">
                             <tr>
                                 <td width="75%" align="left">
-                                    <span style="color: #95a5a6; font-size: 11px;">{date}</span><br>
-                                    <span style="color: #2c3e50; font-weight: bold; font-size: 13px;">{recipient}</span><br>
+                                    <span style="color: #95a5a6; font-size: 11px;">{safeDate}</span><br>
+                                    <span style="color: #2c3e50; font-weight: bold; font-size: 13px;">{safeRecipient}</span><br>
                                     <table border="0" cellspacing="0" cellpadding="8" bgcolor="#f1f5f9">
-                                        <tr><td style="color: #334155;">{decryptedMessage.get("Message", "")}</td></tr>
+                                        <tr><td style="color: #334155;">{safeMessage}</td></tr>
                                     </table>
                                 </td>
                                 <td width="25%"></td>
@@ -1804,16 +1809,20 @@ class MessagingApp(QMainWindow):
             self.emptyChat = False
         recipient = self.chat_header.text().replace("Chatting with ", "")
         date = time.ctime(time.time())
+        # XSS-Prevention
+        safeDate = html.escape(str(date), quote=True)
+        safeMessage = html.escape(message, quote=True)
+        safeMessage = safeMessage.replace("\r\n", "\n").replace("\r", "\n").replace("\n", "<br>")
         self.chat_history.append(
             f"""
                 <table width="100%" border="0" cellspacing="0" cellpadding="0">
                     <tr>
                         <td width="25%"></td>
                         <td width="75%" align="right">
-                            <span style="color: #95a5a6; font-size: 11px;">{date}</span><br>
+                            <span style="color: #95a5a6; font-size: 11px;">{safeDate}</span><br>
                             <span style="color: #2980b9; font-weight: bold; font-size: 13px;">You</span><br>
                             <table border="0" cellspacing="0" cellpadding="8" bgcolor="#e1f5fe" align="right">
-                                <tr><td style="color: #0277bd;" align="left">{message}</td></tr>
+                                <tr><td style="color: #0277bd;" align="left">{safeMessage}</td></tr>
                             </table>
                         </td>
                     </tr>
