@@ -21,7 +21,7 @@ import time, os, hashlib, base64, json, pathlib, html
 
 HEADER = 64 # HEADER value must match the server header value
 PORT = 3200 # Client port number must match the server port to have a successful socket connection
-SERVER_IP = '127.0.0.1' # Server IP must be a public IP and valid and the server must be up to have a successful socket connection
+SERVER_IP = '192.168.1.13' # Server IP must be a public IP and valid and the server must be up to have a successful socket connection
 ROOT_DIR = pathlib.Path(__file__).parent.parent.absolute()
 SERVER_PUBLIC_KEY = str(ROOT_DIR / "RSAKeys" / "ServerPU" / "ServerRSApublicKey.pem")
 CLIENT_TEMP_PUBLIC_KEY = str(ROOT_DIR / "RSAKeys" / "Ephemeral" / "ClientRSApublicKey.pem")
@@ -753,6 +753,8 @@ class RegisterTab(QWidget):
         self.server_message_label = QLabel("")
         self.server_message_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.server_message_label.setObjectName("serverMessageLabel")
+        self.server_message_label.setTextFormat(Qt.TextFormat.PlainText)
+        self.server_message_label.setWordWrap(True) # Allow longer server messages to wrap across multiple lines
         self.server_message_label.hide()  # Hidden by default
 
         main_layout.addSpacerItem(QSpacerItem(20, 40, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding))
@@ -774,16 +776,15 @@ class RegisterTab(QWidget):
     @Slot(bool)
     def lockedFormInput(self, locked):
         if not self.confirm_registration:
-            if not self.confirm_registration:
-                if not self.code_confirmation_state:
-                    self.email_input.setDisabled(locked)
-                    self.username_input.setDisabled(locked)
-                    self.password_input.setDisabled(locked)
-                else:
-                    self.email_input.setDisabled(True)
-                    self.username_input.setDisabled(True)
-                    self.password_input.setDisabled(True)
-                    self.confirm_code_input.setDisabled(locked)
+            if not self.code_confirmation_state:
+                self.email_input.setDisabled(locked)
+                self.username_input.setDisabled(locked)
+                self.password_input.setDisabled(locked)
+            else:
+                self.email_input.setDisabled(True)
+                self.username_input.setDisabled(True)
+                self.password_input.setDisabled(True)
+                self.confirm_code_input.setDisabled(locked)
         self.submit_button.setDisabled(locked)
 
     @asyncSlot()
@@ -842,7 +843,8 @@ class RegisterTab(QWidget):
                 self.confirm_code_label.show()
                 self.confirm_code_input.show()
         if "Please try again later." in message:
-            self.code_confirmation_state = True
+            self.code_confirmation_state = False
+            self.confirm_registration = False
             self.email_label.show()
             self.email_input.show()
             self.username_label.show()
@@ -854,16 +856,15 @@ class RegisterTab(QWidget):
         if "The server sent you the assigned RSA keys!" in message:
             if not self.confirm_registration:
                 self.confirm_registration = True
-                self.email_label.hide()
-                self.email_input.hide()
-                self.username_label.hide()
-                self.username_input.hide()
-                self.password_label.hide()
-                self.password_input.hide()
                 self.confirm_code_label.hide()
                 self.confirm_code_input.hide()
                 self.submit_button.setText("I Acknowledge The Info")
                 self.submit_button.setEnabled(True)
+                # Recalculate the layout after hiding confirmation widgets
+                self.layout().invalidate()
+                self.layout().activate()
+                self.server_message_label.show()
+                self.server_message_label.update()
 
 
 class ResetPasswordTab(QWidget):
